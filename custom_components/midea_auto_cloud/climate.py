@@ -32,6 +32,8 @@ from .core.logger import MideaLogger
 from .midea_entity import MideaEntity
 from .platform_setup import async_setup_platform_entities
 
+NATIVE_TEMPERATURE = hasattr(ClimateEntity, "native_current_temperature")
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -101,11 +103,15 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
         self._key_target_humidity = self._config.get("target_humidity")
         self._key_temperature_unit = self._config.get("temperature_unit")
         self._device_type = device.device_type
-        self._attr_temperature_unit = (
+        temperature_unit = (
             self._key_temperature_unit
             if not isinstance(self._key_temperature_unit, str)
             else UnitOfTemperature.CELSIUS
         )
+        if NATIVE_TEMPERATURE:
+            self._attr_native_temperature_unit = temperature_unit
+        else:
+            self._attr_temperature_unit = temperature_unit
         self._attr_precision = self._config.get("precision")
         self._attr_target_temperature_step = self._config.get("precision")
         # 短暂回读抖动时保留上次有效模式，避免调温后误显示 off (#211)
@@ -125,7 +131,7 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
             return None
 
     @property
-    def temperature_unit(self):
+    def native_temperature_unit(self):
         """Return the temperature unit (static or device attribute driven).
 
         If mapping provides a string key (e.g. "temperature_unit"), it is read from device attributes:
@@ -139,7 +145,11 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
             except (TypeError, ValueError):
                 value = 0
             return UnitOfTemperature.FAHRENHEIT if value == 1 else UnitOfTemperature.CELSIUS
-        return self._attr_temperature_unit
+        return (
+            self._attr_native_temperature_unit
+            if NATIVE_TEMPERATURE
+            else self._attr_temperature_unit
+        )
 
     def _uses_temperature_range(self) -> bool:
         """The current hvac mode controls a low/high range, not a single setpoint."""
@@ -171,11 +181,16 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
         if self._key_swing_modes is not None:
             features |= ClimateEntityFeature.SWING_MODE
         if self._key_fan_modes is not None and not self._fan_mode_locked():
-            features |= ClimateEntityFeature.FAN_MODE
+            if self.is_bath_heater and isinstance(self._key_fan_modes, dict):
+                # 浴霸：风速选项按当前模式嵌套（换气/吹风才有），其它模式隐藏
+                if self._bath_heater_fan_config() is not None:
+                    features |= ClimateEntityFeature.FAN_MODE
+            else:
+                features |= ClimateEntityFeature.FAN_MODE
         return features
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         if isinstance(self._key_current_temperature, list):
             temp_int = self._get_nested_value(self._key_current_temperature[0])
             tem_dec = self._get_nested_value(self._key_current_temperature[1])
@@ -248,8 +263,22 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
             return None
         return self._match_swing_option(options, str(current_value))
 
+    def _bath_heater_fan_config(self) -> dict | None:
+        """Return the per-preset fan config ({key, options}) for bath heaters.
+
+        fan_modes may be nested per preset mode (ventilation/blowing each map
+        to a different attribute key), mirroring the swing_modes structure.
+        Returns None when the current preset has no fan-speed options.
+        """
+        if not (self.is_bath_heater and isinstance(self._key_fan_modes, dict)):
+            return None
+        mode_config = self._key_fan_modes.get(self.preset_mode)
+        if mode_config and isinstance(mode_config, dict) and "options" in mode_config:
+            return mode_config
+        return None
+
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         if self._uses_temperature_range():
             return None
         if self._is_central_ac:
@@ -343,7 +372,7 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
             return float(self._key_max_humidity)
 
     @property
-    def target_temperature_low(self):
+    def native_target_temperature_low(self):
         if self._uses_temperature_range():
             value = self._get_nested_value(self._key_target_temperature_low)
             if value is not None:
@@ -355,7 +384,7 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
         return self.min_temp
 
     @property
-    def target_temperature_high(self):
+    def native_target_temperature_high(self):
         if self._uses_temperature_range():
             value = self._get_nested_value(self._key_target_temperature_high)
             if value is not None:
@@ -365,6 +394,13 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
                     return None
             return None
         return self.max_temp
+
+    if not NATIVE_TEMPERATURE:
+        temperature_unit = native_temperature_unit
+        current_temperature = native_current_temperature
+        target_temperature = native_target_temperature
+        target_temperature_low = native_target_temperature_low
+        target_temperature_high = native_target_temperature_high
 
     @property
     def target_humidity_low(self):
@@ -386,6 +422,11 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
     def fan_modes(self):
         if is_numeric_six_key_fan_mode_mapping(self._key_fan_modes):
             return NUMERIC_FAN_MODE_DISPLAY_ORDER
+        if self.is_bath_heater and isinstance(self._key_fan_modes, dict):
+            config = self._bath_heater_fan_config()
+            if config is not None:
+                return list(config["options"].keys())
+            return []
         return list(self._key_fan_modes.keys())
 
     @property
@@ -393,6 +434,14 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
         if is_numeric_six_key_fan_mode_mapping(self._key_fan_modes):
             selected = self._dict_get_selected(fan_mode_lookup_mapping(self._key_fan_modes))
             return selected
+        if self.is_bath_heater and isinstance(self._key_fan_modes, dict):
+            config = self._bath_heater_fan_config()
+            if config is None:
+                return None
+            current_value = self._get_nested_value(config.get("key"))
+            if current_value is None:
+                return None
+            return self._match_swing_option(config["options"], str(current_value))
         return self._dict_get_selected(self._key_fan_modes)
 
     @property
@@ -480,10 +529,10 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
                 return HVACAction.COOLING
             if d in (2, "2"):
                 return HVACAction.HEATING
-        cur = self.current_temperature
+        cur = self.native_current_temperature
         if cur is not None and self._uses_temperature_range():
-            hi = self.target_temperature_high
-            lo = self.target_temperature_low
+            hi = self.native_target_temperature_high
+            lo = self.native_target_temperature_low
             if lo is not None and cur <= lo:
                 return HVACAction.HEATING
             if hi is not None and cur >= hi:
@@ -520,8 +569,8 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
             if current_mode == HVACMode.COOL:
                 return HVACAction.COOLING
             if current_mode == HVACMode.AUTO:
-                current_temp = self.current_temperature
-                target_temp = self.target_temperature
+                current_temp = self.native_current_temperature
+                target_temp = self.native_target_temperature
                 if current_temp is not None and target_temp is not None:
                     if current_temp < target_temp - 0.5:
                         return HVACAction.HEATING
@@ -533,8 +582,8 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
         if (self._key_action_compressor is None and self._key_action_fan is None
                 and self._key_action_direction is None):
             # Get current and target temperatures
-            current_temp = self.current_temperature
-            target_temp = self.target_temperature
+            current_temp = self.native_current_temperature
+            target_temp = self.native_target_temperature
 
             # If we have both temperatures, use them to determine action
             if current_temp is not None and target_temp is not None:
@@ -691,6 +740,14 @@ class MideaClimateEntity(MideaEntity, ClimateEntity):
         if self._fan_mode_locked():
             # Fan speed is device-managed in these hvac modes (e.g. auto); the
             # control is hidden, so ignore stray service calls rather than write.
+            return
+        if self.is_bath_heater and isinstance(self._key_fan_modes, dict):
+            config = self._bath_heater_fan_config()
+            if config is None:
+                return
+            new_status = (config.get("options") or {}).get(fan_mode)
+            if new_status:
+                await self.async_set_attributes(new_status)
             return
         fan_mode = normalize_fan_mode_input(self._key_fan_modes, fan_mode)
         fan_modes = fan_mode_lookup_mapping(self._key_fan_modes)

@@ -75,6 +75,41 @@
           "server": "服务器"
         }
       },
+      "mapping_select_device": {
+        "title": "设备 Mapping 覆盖",
+        "description": "选择要指定外部 mapping profile 的设备。Profile 保存在 .storage/midea_auto_cloud/mappings/，升级不会丢失。自定义验证可用后，欢迎把可复用片段整理进 device_mapping/ 并发起 Pull Request。",
+        "data": {
+          "device_id": "设备"
+        }
+      },
+      "mapping_action": {
+        "title": "Mapping 操作",
+        "description": "设备 {device_id}\n当前 profile: {current_profile}\n\n提示：自定义 mapping 在你这边验证可用后，欢迎发起 PR 回馈到 device_mapping/。",
+        "data": {
+          "action": "操作"
+        }
+      },
+      "mapping_pick_profile": {
+        "title": "选用已有 profile",
+        "description": "为设备 {device_id} 指定已有 profile，保存后将重载本集成条目。",
+        "data": {
+          "profile_id": "Profile"
+        }
+      },
+      "mapping_paste_json": {
+        "title": "粘贴 Profile JSON",
+        "description": "为设备 {device_id} 粘贴 profile JSON。必填：profile、mode（extend|replace）、mapping。entities 下平台键用字符串，如 climate / switch。\n\n验证可用后，欢迎把可复用片段整理进 device_mapping/（按 device_type / sn8 / subtype）并发起 Pull Request。",
+        "data": {
+          "profile_json": "Profile JSON"
+        }
+      },
+      "mapping_clear": {
+        "title": "清除 Mapping 覆盖",
+        "description": "清除设备 {device_id} 的覆盖绑定；profile 文件本身会保留。",
+        "data": {
+          "confirm": "确认清除"
+        }
+      },
       "reset": {
         "title": "重置配置文件",
         "description": "移除已有的设备配置，并使用标准模板重新生成设备配置\n如果你的设备配置json文件进行过修改，重置之后修改将丢失\n如果标准模板中没有该设备类型，则不会生成设备配置",
@@ -90,9 +125,20 @@
         "title": "配置"
       }
     },
+    "error": {
+      "login_failed": "无法登录到选择的美的云服务器，请检查用户名或密码",
+      "invalid_profile_json": "JSON 无效",
+      "invalid_profile_id": "profile id 无效（仅字母数字与 _ -）",
+      "invalid_profile_mode": "mode 必须是 extend 或 replace",
+      "invalid_profile_mapping": "mapping 必须是 JSON 对象",
+      "invalid_device_id": "设备 id 无效",
+      "profile_not_found": "找不到对应的 profile 文件"
+    },
     "abort": {
       "reset_success": "重置完成，已尝试生成新的配置",
-      "account_unsupport_config": "账户配置不支持该操作"
+      "account_unsupport_config": "账户配置不支持该操作",
+      "no_devices_loaded": "该条目尚未加载设备列表，请先确保集成已启动后再试。",
+      "no_profiles": "还没有 profile，请先粘贴 JSON 创建。"
     }
   },
   "services": {
@@ -148,6 +194,12 @@
       },
       "find": {
         "name": "寻找机器人"
+      },
+      "cancel_appointment": {
+        "name": "取消预约"
+      },
+      "reset_filter": {
+        "name": "复位滤网提醒"
       }
     },
     "binary_sensor": {
@@ -407,6 +459,45 @@
       },
       "water_box": {
         "name": "水盒"
+      },
+      "smelly_trigger": {
+        "name": "异味超标"
+      },
+      "dehumidity_trigger": {
+        "name": "除湿运行中"
+      },
+      "current_radar_status": {
+        "name": "雷达感应"
+      },
+      "body_induction": {
+        "name": "人体感应"
+      },
+      "backflow": {
+        "name": "回流故障"
+      },
+      "stew_heat_status": {
+        "name": "炖加热状态"
+      },
+      "bubble_status": {
+        "name": "气泡检测"
+      },
+      "full": {
+        "name": "水箱水满"
+      },
+      "door_auto_open": {
+        "name": "自动开门"
+      },
+      "camera_status": {
+        "name": "摄像头状态"
+      },
+      "live_video_status": {
+        "name": "实时视频状态"
+      },
+      "connected": {
+        "name": "在线"
+      },
+      "filter_cleanup": {
+        "name": "滤网需清洁"
       }
     },
     "climate": {
@@ -638,7 +729,8 @@
               "none": "无预设",
               "eco": "节能模式",
               "comfort": "舒适模式",
-              "boost": "强劲模式"
+              "boost": "强劲模式",
+              "sleep": "睡眠模式"
             }
           }
         },
@@ -668,6 +760,48 @@
       },
       "heating": {
         "name": "采暖"
+      },
+      "bath_heater": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "close": "关闭",
+              "heating": "制热",
+              "bath": "沐浴",
+              "ventilation": "换气",
+              "drying": "烘干",
+              "blowing": "吹风"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "close": "关闭",
+              "heating": "制热",
+              "bath": "沐浴",
+              "ventilation": "换气",
+              "drying": "烘干",
+              "blowing": "吹风"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "swing": "摆风",
+              "heating": "制热",
+              "bath": "沐浴",
+              "ventilation": "换气",
+              "drying": "烘干"
+            }
+          },
+          "fan_mode": {
+            "state": {
+              "silent": "静音",
+              "soft_wind": "柔风",
+              "standard": "标准",
+              "strong": "强劲",
+              "storm": "暴风"
+            }
+          }
+        }
       }
     },
     "cover": {
@@ -707,6 +841,14 @@
       }
     },
     "select": {
+      "smelly_threshold": {
+        "name": "异味检测阈值",
+        "state": {
+          "high": "高",
+          "medium": "中",
+          "low": "低"
+        }
+      },
       "heating_capacity": {
         "name": "加热胆量",
         "state": {
@@ -798,6 +940,7 @@
       "wind_swing_ud_angle": {
         "name": "上下摆动风向",
         "state": {
+          "on": "摆动",
           "off": "关闭",
           "top": "上",
           "upper": "斜上",
@@ -809,6 +952,7 @@
       "wind_swing_lr_angle": {
         "name": "左右摆动风向",
         "state": {
+          "on": "摆动",
           "off": "关闭",
           "leftmost": "左",
           "left": "偏左",
@@ -905,7 +1049,16 @@
         }
       },
       "dehydration_speed": {
-        "name": "转速"
+        "name": "转速",
+        "state": {
+          "no_spin": "不脱水",
+          "400rpm": "400转",
+          "600rpm": "600转",
+          "800rpm": "800转",
+          "1000rpm": "1000转",
+          "1200rpm": "1200转",
+          "1400rpm": "1400转"
+        }
       },
       "soak_count": {
         "name": "漂洗次数"
@@ -914,7 +1067,15 @@
         "name": "洗衣液(智投)"
       },
       "temperature": {
-        "name": "温度"
+        "name": "温度",
+        "state": {
+          "cold": "冷水",
+          "20c": "20℃",
+          "30c": "30℃",
+          "40c": "40℃",
+          "60c": "60℃",
+          "90c": "90℃"
+        }
       },
       "water_status": {
         "name": "水位状态",
@@ -1170,7 +1331,12 @@
           "low": "低",
           "medium": "中",
           "high": "高",
-          "auto": "自动"
+          "auto": "自动",
+          "l1": "L1",
+          "l2": "L2",
+          "l3": "L3",
+          "l4": "L4",
+          "off": "关"
         }
       },
       "db_water_level": {
@@ -1220,7 +1386,13 @@
         }
       },
       "gesture_value": {
-        "name": "手势操作"
+        "name": "手势操作",
+        "state": {
+          "power_toggle": "开关机",
+          "adjust_speed": "调风速",
+          "light_toggle": "开关灯",
+          "power_and_speed": "开关机并调风速"
+        }
       },
       "gesture_sensitivity_value": {
         "name": "手势灵敏度",
@@ -1333,7 +1505,7 @@
           "down_jacket": "羽绒服",
           "color": "彩色衣物",
           "intelligent": "智能洗",
-          "quick_wash": "快洗",
+          "quick_wash": "快洗45'",
           "shirt": "衬衫",
           "fiber": "化纤",
           "enzyme": "除菌洗",
@@ -1452,7 +1624,10 @@
           "time_drying_90": "定时90分",
           "dry_softnurse": "柔护烘干",
           "uniforms": "制服",
-          "remove_electricity": "除静电"
+          "remove_electricity": "除静电",
+          "eco_40_60": "ECO 40-60",
+          "allergy_care": "过敏护理",
+          "bulky": "大件"
         }
       },
       "query_type": {
@@ -1628,7 +1803,33 @@
           "wash_dry": "洗烘",
           "auto_dry": "自动烘干",
           "fire_disinfect": "火焰消毒",
-          "toy_wash": "玩具洗"
+          "toy_wash": "玩具洗",
+          "3in1": "三合一",
+          "auto_heavy": "智能重污洗",
+          "party": "聚餐洗",
+          "auto_daily": "日常洗",
+          "auto_glass": "智能玻璃洗",
+          "baby_care": "婴儿护理",
+          "45min_wash": "45分钟洗",
+          "anion1": "负离子1",
+          "anion2": "负离子2",
+          "anion3": "负离子3",
+          "low_degree": "低温洗",
+          "dry_only": "仅烘干",
+          "dry_only_2h": "仅烘干2小时",
+          "dry_only_3h": "仅烘干3小时",
+          "dry_only_4h": "仅烘干4小时",
+          "hot_air_1": "热风1",
+          "hot_air_2": "热风2",
+          "hot_air_3": "热风3"
+        }
+      },
+      "wash_region": {
+        "name": "洗涤区域",
+        "state": {
+          "1": "上层",
+          "2": "下层",
+          "3": "上下层"
         }
       },
       "func_select": {
@@ -1868,7 +2069,14 @@
         }
       },
       "wind_pressure": {
-        "name": "风压"
+        "name": "风压",
+        "state": {
+          "off": "关闭",
+          "low": "低速",
+          "medium": "中速",
+          "high": "高速",
+          "extreme": "强劲"
+        }
       },
       "hot_style": {
         "name": "供热方式"
@@ -1991,6 +2199,13 @@
       },
       "smell": {
         "name": "除味"
+      },
+      "ice_making_mode": {
+        "name": "制冰模式",
+        "state": {
+          "big": "大冰",
+          "small": "小冰"
+        }
       }
     },
     "sensor": {
@@ -2166,6 +2381,9 @@
       },
       "air_dry_left_time": {
         "name": "风干剩余时间"
+      },
+      "air_set_hour": {
+        "name": "烘干存储设定时间"
       },
       "air_left_hour": {
         "name": "烘干存储剩余时间"
@@ -2373,6 +2591,9 @@
       },
       "downstair_temp": {
         "name": "下层温度"
+      },
+      "dry_set_min": {
+        "name": "烘干设定时间"
       },
       "dry_time": {
         "name": "烘干时间"
@@ -2630,7 +2851,7 @@
         "name": "提醒维护天数"
       },
       "remote_control_flag": {
-        "name": "遥控标志"
+        "name": "远程控制"
       },
       "return_water_tem": {
         "name": "回水温度"
@@ -3123,6 +3344,24 @@
       "total_kwh": {
         "name": "累计电量"
       },
+      "heat_energy_month": {
+        "name": "本月制热电量"
+      },
+      "dhw_energy_month": {
+        "name": "本月生活热水电量"
+      },
+      "cool_energy_month": {
+        "name": "本月制冷电量"
+      },
+      "heat_energy_year": {
+        "name": "本年制热电量"
+      },
+      "dhw_energy_year": {
+        "name": "本年生活热水电量"
+      },
+      "cool_energy_year": {
+        "name": "本年制冷电量"
+      },
       "lua_version": {
         "name": "Lua版本"
       },
@@ -3252,6 +3491,24 @@
       "cloud_electricity_year": {
         "name": "今年耗电量"
       },
+      "cloud_water_today": {
+        "name": "今日用水量"
+      },
+      "cloud_power_today": {
+        "name": "今日耗电量"
+      },
+      "cloud_water_today_da": {
+        "name": "A 筒今日用水量"
+      },
+      "cloud_water_today_db": {
+        "name": "B 筒今日用水量"
+      },
+      "cloud_power_today_da": {
+        "name": "A 筒今日耗电量"
+      },
+      "cloud_power_today_db": {
+        "name": "B 筒今日耗电量"
+      },
       "cloud_water_month": {
         "name": "本月用水量"
       },
@@ -3299,6 +3556,107 @@
       },
       "keep_fresh_status": {
         "name": "保鲜状态"
+      },
+      "ventilation_speed": {
+        "name": "换气风速"
+      },
+      "smelly_level": {
+        "name": "异味等级"
+      },
+      "current_height": {
+        "name": "下降高度"
+      },
+      "location_status": {
+        "name": "位置状态"
+      },
+      "standby_status": {
+        "name": "待机状态"
+      },
+      "life_fcb": {
+        "name": "FCB滤芯剩余寿命"
+      },
+      "life_ro": {
+        "name": "RO滤芯剩余寿命"
+      },
+      "operator": {
+        "name": "操作"
+      },
+      "additional": {
+        "name": "附加功能"
+      },
+      "wash_region": {
+        "name": "洗涤区域"
+      },
+      "wind_speed_real": {
+        "name": "实测风速"
+      },
+      "temperature_above": {
+        "name": "上管温度"
+      },
+      "temperature_underside": {
+        "name": "下管温度"
+      },
+      "fire_power": {
+        "name": "火力"
+      },
+      "work_mode": {
+        "name": "工作模式"
+      },
+      "mouthfeel": {
+        "name": "口感"
+      },
+      "execute": {
+        "name": "执行状态"
+      },
+      "dc_running_status": {
+        "name": "烘干机运行状态",
+        "state": {
+          "standby": "待机",
+          "start": "运行",
+          "pause": "暂停",
+          "end": "结束",
+          "fault": "故障",
+          "delay_choosing": "预约设置",
+          "delay": "延时",
+          "delay_pause": "延时暂停",
+          "end_prevent_wrinkle": "结束防皱"
+        }
+      },
+      "dc_remain_time": {
+        "name": "烘干机剩余时间"
+      },
+      "dc_program": {
+        "name": "烘干机程序"
+      },
+      "dc_dry_status": {
+        "name": "烘干阶段"
+      },
+      "db_stage": {
+        "name": "洗涤阶段",
+        "state": {
+          "idle": "未运行",
+          "weighing": "称重中",
+          "pre_wash": "预洗中",
+          "washing": "洗涤中",
+          "rinsing": "漂洗中",
+          "dehydrating": "脱水中",
+          "high_speed_dehydrating": "高速脱水中",
+          "drying": "烘干中"
+        }
+      },
+      "alarm_status_identifier": {
+        "name": "告警状态"
+      },
+      "db_wash_progress": {
+        "name": "洗涤阶段",
+        "state": {
+          "0": "结束",
+          "1": "脱水",
+          "2": "漂洗",
+          "4": "洗涤",
+          "8": "待机",
+          "32": "待机"
+        }
       }
     },
     "light": {
@@ -3316,6 +3674,15 @@
             }
           }
         }
+      },
+      "main_light": {
+        "name": "浴霸照明灯"
+      },
+      "night_light": {
+        "name": "起夜灯"
+      },
+      "common_light": {
+        "name": "晾衣灯"
       }
     },
     "lock": {
@@ -3524,6 +3891,33 @@
       },
       "smell_time": {
         "name": "除味时间"
+      },
+      "custom_height": {
+        "name": "晾衣高度"
+      },
+      "timing_light_off": {
+        "name": "延时关灯"
+      },
+      "voice_set": {
+        "name": "语音音量"
+      },
+      "timing_regeneration_hour": {
+        "name": "定时再生（小时）"
+      },
+      "timing_regeneration_min": {
+        "name": "定时再生（分钟）"
+      },
+      "dry_time_setting": {
+        "name": "烘干时间"
+      },
+      "quick_prepare_food_angle": {
+        "name": "备菜角度"
+      },
+      "appointment_finish_in": {
+        "name": "预约：多少分钟后洗完"
+      },
+      "appointment_delay": {
+        "name": "预约延时"
       }
     },
     "fan": {
@@ -3613,6 +4007,9 @@
       },
       "auto_power_off": {
         "name": "待机超时自动关机"
+      },
+      "auto_release_switch": {
+        "name": "自动释放开关"
       },
       "power_on_timer": {
         "name": "定时开机"
@@ -3974,8 +4371,35 @@
       "db_nightly_wash": {
         "name": "夜间洗涤"
       },
+      "da_power": {
+        "name": "小筒电源"
+      },
+      "da_control_status": {
+        "name": "小筒启停"
+      },
+      "da_program": {
+        "name": "小筒程序"
+      },
+      "da_running_status": {
+        "name": "小筒运行状态"
+      },
+      "da_remain_time": {
+        "name": "小筒剩余时间"
+      },
       "db_power": {
-        "name": "洗衣机电源"
+        "name": "主洗筒电源"
+      },
+      "db_control_status": {
+        "name": "主洗筒启停"
+      },
+      "db_program": {
+        "name": "主洗筒程序"
+      },
+      "dc_power": {
+        "name": "干衣筒电源"
+      },
+      "dc_control_status": {
+        "name": "干衣筒启停"
       },
       "db_softener_needed": {
         "name": "需要柔顺剂"
@@ -4768,6 +5192,93 @@
       },
       "flash_dry": {
         "name": "闪烘"
+      },
+      "anion_enable": {
+        "name": "负离子"
+      },
+      "smelly_enable": {
+        "name": "异味检测"
+      },
+      "set_light_off": {
+        "name": "延时关灯功能"
+      },
+      "mic_switch": {
+        "name": "麦克风"
+      },
+      "horn_switch": {
+        "name": "提示音"
+      },
+      "wakeup_free_switch": {
+        "name": "免唤醒"
+      },
+      "continuous_dialogue_switch": {
+        "name": "连续对话"
+      },
+      "remote_control_broadcast_switch": {
+        "name": "遥控播报"
+      },
+      "lift_up_switch": {
+        "name": "轻抬上升"
+      },
+      "wifi_light_switch": {
+        "name": "联网指示灯"
+      },
+      "filter_self_cleaning": {
+        "name": "滤芯自清洁"
+      },
+      "extreme_mode": {
+        "name": "极限模式"
+      },
+      "auto_fill_water": {
+        "name": "自动注水"
+      },
+      "smart_ro_obsolete_water": {
+        "name": "智能废水比"
+      },
+      "gesture": {
+        "name": "手势控制"
+      },
+      "prepare_food": {
+        "name": "备菜"
+      },
+      "quick_fry": {
+        "name": "爆炒"
+      },
+      "fengguan_remove_odor": {
+        "name": "风管去味"
+      },
+      "ac_dry": {
+        "name": "干燥防霉"
+      },
+      "auto_comfort_fresh_air": {
+        "name": "自动舒适新风"
+      },
+      "exhaust": {
+        "name": "排风"
+      },
+      "dry_step_switch": {
+        "name": "烘干分步开关"
+      },
+      "dryswitch": {
+        "name": "晶焰烘干开关"
+      },
+      "voice_power": {
+        "name": "语音"
+      },
+      "power_switch": {
+        "name": "电源"
+      },
+      "cleaning_switch": {
+        "name": "清洁"
+      },
+      "forced_deice_switch": {
+        "name": "强制除冰"
+      },
+      "uv_sterilization_switch": {
+        "name": "UV杀菌"
+      },
+      "turbo": {
+        "name": "加速"
       }
     },
     "text": {

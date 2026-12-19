@@ -3,10 +3,12 @@ from homeassistant.const import Platform, UnitOfTemperature
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
+from homeassistant.util import dt as dt_util
 
 from .midea_entity import MideaEntity
 from .platform_setup import async_setup_platform_entities
-from .power_estimation import POWER_ATTRIBUTE, PowerReading
+from .power_estimation import POWER_ATTRIBUTE, PowerReading, restorable_power
 
 
 async def async_setup_entry(
@@ -20,9 +22,12 @@ async def async_setup_entry(
         config_entry,
         async_add_entities,
         Platform.SENSOR,
-        lambda coordinator, device, manufacturer, rationale, entity_key, ecfg: MideaSensorEntity(
-            coordinator, device, manufacturer, rationale, entity_key, ecfg
-        ),
+        lambda coordinator, device, manufacturer, rationale, entity_key, ecfg: (
+            MideaPowerSensorEntity
+            if entity_key == POWER_ATTRIBUTE
+            and getattr(coordinator, "power_estimator", None) is not None
+            else MideaSensorEntity
+        )(coordinator, device, manufacturer, rationale, entity_key, ecfg),
     )
 
 
@@ -113,3 +118,21 @@ class MideaSensorEntity(MideaEntity, SensorEntity):
                 return value
                 
         return value
+
+
+class MideaPowerSensorEntity(MideaSensorEntity, RestoreEntity):
+    """Power sensor that bridges a short HA restart with its last estimate."""
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the pre-restart estimate while the AC keeps running."""
+        await super().async_added_to_hass()
+        last_state = await self.async_get_last_state()
+        if last_state is None:
+            return
+        restored = restorable_power(
+            last_state.state, dict(last_state.attributes), dt_util.utcnow(),
+        )
+        if restored is None:
+            return
+        value, age = restored
+        self.coordinator.async_restore_power_reading(value, age_seconds=age)

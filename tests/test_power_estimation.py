@@ -46,10 +46,18 @@ class PowerEstimatorTest(unittest.TestCase):
         self.warm()
         result = self.result()
         self.assertAlmostEqual(result.value, 400)
-        self.assertEqual(result.window_seconds, 1800)
+        # t=0 的首个读数相位未知；已有 ≥15 分钟的跳变窗口（900→1800）时只用跳变作起点。
+        self.assertEqual(result.window_seconds, 900)
+        self.assertEqual(result.status, "warming_up")
         self.sample(2100, 10.2)
         self.assertAlmostEqual(self.result(2100).value, 400)
         self.assertEqual(self.result(2100).source, "estimated")
+        for seconds in (2400, 2700):
+            self.sample(seconds, 10.2 if seconds < 2700 else 10.3)
+        result = self.result(2700)
+        self.assertAlmostEqual(result.value, 400)
+        self.assertEqual(result.window_seconds, 1800)
+        self.assertEqual(result.status, "ready")
 
     def test_warmup_and_isolation(self):
         self.warm()
@@ -125,11 +133,20 @@ class PowerEstimatorTest(unittest.TestCase):
         for seconds in (1800, 2100):
             self.sample(seconds, 39.27)
         self.sample(2400, 39.42)
-        self.assertAlmostEqual(self.result(2400).value, 600)
-        self.assertEqual(self.result(2400).window_seconds, 1800)
-        self.assertEqual(self.result(2400).status, "ready")
+        # 已有 ≥15 分钟的跳变窗口（800→2400）时不再用开机基线（相位未知）作起点。
+        result = self.result(2400)
+        self.assertAlmostEqual(result.value, (39.42 - 39.14) * 3_600_000 / 1600)
+        self.assertEqual(result.window_seconds, 1600)
+        self.assertEqual(result.status, "warming_up")
+        for seconds in (2700, 3000):
+            self.sample(seconds, 39.42)
+        self.sample(3300, 39.57)
+        result = self.result(3300)
+        self.assertAlmostEqual(result.value, 600)
+        self.assertEqual(result.window_seconds, 1800)
+        self.assertEqual(result.status, "ready")
         self.estimator.observe_state(online=True, running="off")
-        self.assertEqual(self.result(2400).value, 0)
+        self.assertEqual(self.result(3300).value, 0)
 
     def test_cold_start_does_not_invent_a_held_value(self):
         result = self.result(0)

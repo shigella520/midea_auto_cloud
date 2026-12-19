@@ -75,6 +75,41 @@
           "server": "Server"
         }
       },
+      "mapping_select_device": {
+        "title": "Device mapping overlay",
+        "description": "Choose a device to assign an external mapping profile. Profiles are stored under .storage/midea_auto_cloud/mappings/ and survive upgrades. Once your custom profile works, please consider opening a Pull Request to contribute reusable bits into device_mapping/.",
+        "data": {
+          "device_id": "Device"
+        }
+      },
+      "mapping_action": {
+        "title": "Mapping action",
+        "description": "Device {device_id}\nCurrent profile: {current_profile}\n\nTip: if your custom mapping works, please open a PR to contribute it back into device_mapping/.",
+        "data": {
+          "action": "Action"
+        }
+      },
+      "mapping_pick_profile": {
+        "title": "Select profile",
+        "description": "Assign an existing profile to device {device_id}. The entry will reload after save.",
+        "data": {
+          "profile_id": "Profile"
+        }
+      },
+      "mapping_paste_json": {
+        "title": "Paste profile JSON",
+        "description": "Paste a profile JSON for device {device_id}. Required keys: profile, mode (extend|replace), mapping. Platform keys under entities use strings such as climate / switch.\n\nOnce verified on your setup, please consider upstreaming reusable fragments into device_mapping/ (by device_type / sn8 / subtype) via a Pull Request.",
+        "data": {
+          "profile_json": "Profile JSON"
+        }
+      },
+      "mapping_clear": {
+        "title": "Clear mapping overlay",
+        "description": "Remove the overlay for device {device_id}. The profile file itself is kept.",
+        "data": {
+          "confirm": "Confirm clear"
+        }
+      },
       "reset": {
         "title": "Reset the configuration of appliance",
         "description": "Remove the old configuration and make a new configuration use template\nIf your configuration was modified, the changes will lost\nIf your appliance type or model not in template, then the new configuration won't be made",
@@ -90,9 +125,20 @@
         "title": "Option"
       }
     },
+    "error": {
+      "login_failed": "Failed to login, wrong account or password",
+      "invalid_profile_json": "Invalid JSON",
+      "invalid_profile_id": "Invalid profile id (use letters, digits, _ or -)",
+      "invalid_profile_mode": "mode must be extend or replace",
+      "invalid_profile_mapping": "mapping must be a JSON object",
+      "invalid_device_id": "Invalid device id",
+      "profile_not_found": "Profile file not found"
+    },
     "abort": {
       "reset_success": "Reset done",
-      "account_unsupport_config": "Doesn't support this operation"
+      "account_unsupport_config": "Doesn't support this operation",
+      "no_devices_loaded": "No devices loaded for this entry yet. Open the integration once, then try again.",
+      "no_profiles": "No profiles found. Paste JSON first to create one."
     }
   },
   "services": {
@@ -148,6 +194,12 @@
       },
       "find": {
         "name": "Locate Robot"
+      },
+      "cancel_appointment": {
+        "name": "Cancel Reservation"
+      },
+      "reset_filter": {
+        "name": "Reset Filter Reminder"
       }
     },
     "binary_sensor": {
@@ -387,6 +439,45 @@
       },
       "water_box": {
         "name": "Water Box"
+      },
+      "smelly_trigger": {
+        "name": "Odor Detected"
+      },
+      "dehumidity_trigger": {
+        "name": "Dehumidifying"
+      },
+      "current_radar_status": {
+        "name": "Radar Occupancy"
+      },
+      "body_induction": {
+        "name": "Human Detection"
+      },
+      "backflow": {
+        "name": "Backflow"
+      },
+      "stew_heat_status": {
+        "name": "Stew heating"
+      },
+      "bubble_status": {
+        "name": "Bubble detected"
+      },
+      "full": {
+        "name": "Tank full"
+      },
+      "door_auto_open": {
+        "name": "Auto Door Open"
+      },
+      "camera_status": {
+        "name": "Camera Status"
+      },
+      "live_video_status": {
+        "name": "Live Video Status"
+      },
+      "connected": {
+        "name": "Online"
+      },
+      "filter_cleanup": {
+        "name": "Filter Needs Cleaning"
       }
     },
     "climate": {
@@ -604,7 +695,8 @@
               "none": "none",
               "eco": "eco",
               "comfort": "comfort",
-              "boost": "boost"
+              "boost": "boost",
+              "sleep": "Sleep"
             }
           }
         },
@@ -634,6 +726,48 @@
       },
       "heating": {
         "name": "Heating"
+      },
+      "bath_heater": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "close": "Off",
+              "heating": "Heating",
+              "bath": "Bath",
+              "ventilation": "Ventilation",
+              "drying": "Drying",
+              "blowing": "Blowing"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "close": "Off",
+              "heating": "Heating",
+              "bath": "Bath",
+              "ventilation": "Ventilation",
+              "drying": "Drying",
+              "blowing": "Blowing"
+            }
+          },
+          "swing_mode": {
+            "state": {
+              "swing": "Swing",
+              "heating": "Heating",
+              "bath": "Bath",
+              "ventilation": "Ventilation",
+              "drying": "Drying"
+            }
+          },
+          "fan_mode": {
+            "state": {
+              "silent": "Silent",
+              "soft_wind": "Soft Wind",
+              "standard": "Standard",
+              "strong": "Strong",
+              "storm": "Storm"
+            }
+          }
+        }
       }
     },
     "cover": {
@@ -663,6 +797,14 @@
       }
     },
     "select": {
+      "smelly_threshold": {
+        "name": "Odor Threshold",
+        "state": {
+          "high": "High",
+          "medium": "Medium",
+          "low": "Low"
+        }
+      },
       "heating_capacity": {
         "name": "Heating Tank",
         "state": {
@@ -750,6 +892,7 @@
       "wind_swing_ud_angle": {
         "name": "Vertical Wind Direction",
         "state": {
+          "on": "Wind",
           "off": "Off",
           "top": "Top",
           "upper": "Upper",
@@ -761,6 +904,7 @@
       "wind_swing_lr_angle": {
         "name": "Horizontal Wind Direction",
         "state": {
+          "on": "Wind",
           "off": "Off",
           "leftmost": "Leftmost",
           "left": "Left",
@@ -857,7 +1001,16 @@
         }
       },
       "dehydration_speed": {
-        "name": "Dehydration Speed"
+        "name": "Dehydration Speed",
+        "state": {
+          "no_spin": "No Spin",
+          "400rpm": "400 rpm",
+          "600rpm": "600 rpm",
+          "800rpm": "800 rpm",
+          "1000rpm": "1000 rpm",
+          "1200rpm": "1200 rpm",
+          "1400rpm": "1400 rpm"
+        }
       },
       "soak_count": {
         "name": "Rinse Count"
@@ -866,7 +1019,15 @@
         "name": "Detergent"
       },
       "temperature": {
-        "name": "Temperature"
+        "name": "Temperature",
+        "state": {
+          "cold": "Cold",
+          "20c": "20°C",
+          "30c": "30°C",
+          "40c": "40°C",
+          "60c": "60°C",
+          "90c": "90°C"
+        }
       },
       "water_status": {
         "name": "Water Status",
@@ -1007,7 +1168,12 @@
           "low": "low",
           "medium": "medium",
           "high": "high",
-          "auto": "auto"
+          "auto": "auto",
+          "l1": "L1",
+          "l2": "L2",
+          "l3": "L3",
+          "l4": "L4",
+          "off": "Off"
         }
       },
       "db_water_level": {
@@ -1050,7 +1216,13 @@
         "name": "Gesture"
       },
       "gesture_value": {
-        "name": "Gesture Value"
+        "name": "Gesture Action",
+        "state": {
+          "power_toggle": "Power Toggle",
+          "adjust_speed": "Adjust Speed",
+          "light_toggle": "Light Toggle",
+          "power_and_speed": "Power & Speed"
+        }
       },
       "gesture_sensitivity_value": {
         "name": "Gesture Sensitivity Value"
@@ -1140,7 +1312,7 @@
           "down_jacket": "down jacket",
           "color": "color clothes",
           "intelligent": "intelligent",
-          "quick_wash": "quick wash",
+          "quick_wash": "Rapid 45'",
           "shirt": "shirt",
           "fiber": "fiber",
           "enzyme": "enzyme",
@@ -1259,7 +1431,10 @@
           "time_drying_90": "Timed 90min",
           "dry_softnurse": "Soft Care Dry",
           "uniforms": "Uniforms",
-          "remove_electricity": "Anti-static"
+          "remove_electricity": "Anti-static",
+          "eco_40_60": "ECO 40-60",
+          "allergy_care": "Allergy Care",
+          "bulky": "Bulky"
         }
       },
       "query_type": {
@@ -1406,7 +1581,33 @@
           "wash_dry": "wash dry",
           "auto_dry": "auto dry",
           "fire_disinfect": "fire disinfect",
-          "toy_wash": "toy wash"
+          "toy_wash": "toy wash",
+          "3in1": "3-in-1",
+          "auto_heavy": "auto heavy wash",
+          "party": "party wash",
+          "auto_daily": "auto daily wash",
+          "auto_glass": "auto glass wash",
+          "baby_care": "baby care",
+          "45min_wash": "45min wash",
+          "anion1": "anion 1",
+          "anion2": "anion 2",
+          "anion3": "anion 3",
+          "low_degree": "low temperature wash",
+          "dry_only": "dry only",
+          "dry_only_2h": "dry only 2h",
+          "dry_only_3h": "dry only 3h",
+          "dry_only_4h": "dry only 4h",
+          "hot_air_1": "hot air 1",
+          "hot_air_2": "hot air 2",
+          "hot_air_3": "hot air 3"
+        }
+      },
+      "wash_region": {
+        "name": "Wash Region",
+        "state": {
+          "1": "Upper zone",
+          "2": "Lower zone",
+          "3": "Both zones"
         }
       },
       "func_select": {
@@ -1593,7 +1794,14 @@
         }
       },
       "wind_pressure": {
-        "name": "Wind Pressure"
+        "name": "Wind Pressure",
+        "state": {
+          "off": "Off",
+          "low": "Low",
+          "medium": "Medium",
+          "high": "High",
+          "extreme": "Extreme"
+        }
       },
       "hot_style": {
         "name": "Heating Style"
@@ -1716,6 +1924,13 @@
       },
       "smell": {
         "name": "Deodorize"
+      },
+      "ice_making_mode": {
+        "name": "Ice Making Mode",
+        "state": {
+          "big": "Large Ice",
+          "small": "Small Ice"
+        }
       }
     },
     "sensor": {
@@ -1839,6 +2054,9 @@
       },
       "air_dry_left_time": {
         "name": "Air Dry Left Time"
+      },
+      "air_set_hour": {
+        "name": "Drying Storage Set Time"
       },
       "air_left_hour": {
         "name": "Drying Storage Remaining Time"
@@ -2046,6 +2264,9 @@
       },
       "downstair_temp": {
         "name": "Down Stair Temperature"
+      },
+      "dry_set_min": {
+        "name": "Dry Set Time"
       },
       "dry_time": {
         "name": "Dry Time"
@@ -2303,7 +2524,7 @@
         "name": "Remind Maintenance Days"
       },
       "remote_control_flag": {
-        "name": "Remote Control Flag"
+        "name": "Remote control"
       },
       "return_water_tem": {
         "name": "Return Water Temperature"
@@ -2787,6 +3008,24 @@
       "total_kwh": {
         "name": "Total Energy"
       },
+      "heat_energy_month": {
+        "name": "Heating energy this month"
+      },
+      "dhw_energy_month": {
+        "name": "Hot water energy this month"
+      },
+      "cool_energy_month": {
+        "name": "Cooling energy this month"
+      },
+      "heat_energy_year": {
+        "name": "Heating energy this year"
+      },
+      "dhw_energy_year": {
+        "name": "Hot water energy this year"
+      },
+      "cool_energy_year": {
+        "name": "Cooling energy this year"
+      },
       "lua_version": {
         "name": "Lua Version"
       },
@@ -2916,6 +3155,24 @@
       "cloud_electricity_year": {
         "name": "Yearly Electricity"
       },
+      "cloud_water_today": {
+        "name": "Today's water usage"
+      },
+      "cloud_power_today": {
+        "name": "Today's power consumption"
+      },
+      "cloud_water_today_da": {
+        "name": "Drum A today's water"
+      },
+      "cloud_water_today_db": {
+        "name": "Drum B today's water"
+      },
+      "cloud_power_today_da": {
+        "name": "Drum A today's power"
+      },
+      "cloud_power_today_db": {
+        "name": "Drum B today's power"
+      },
       "cloud_water_month": {
         "name": "Monthly Water Usage"
       },
@@ -2966,11 +3223,121 @@
       },
       "keep_fresh_status": {
         "name": "Keep Fresh Status"
+      },
+      "ventilation_speed": {
+        "name": "Ventilation Speed"
+      },
+      "smelly_level": {
+        "name": "Odor Level"
+      },
+      "current_height": {
+        "name": "Drop Height"
+      },
+      "location_status": {
+        "name": "Position Status"
+      },
+      "standby_status": {
+        "name": "Standby status"
+      },
+      "life_fcb": {
+        "name": "FCB filter remaining life"
+      },
+      "life_ro": {
+        "name": "RO filter remaining life"
+      },
+      "operator": {
+        "name": "Operator"
+      },
+      "additional": {
+        "name": "Additional Function"
+      },
+      "wash_region": {
+        "name": "Wash Region"
+      },
+      "wind_speed_real": {
+        "name": "Real Wind Speed"
+      },
+      "temperature_above": {
+        "name": "Upper Tube Temperature"
+      },
+      "temperature_underside": {
+        "name": "Lower Tube Temperature"
+      },
+      "fire_power": {
+        "name": "Fire Power"
+      },
+      "work_mode": {
+        "name": "Work Mode"
+      },
+      "mouthfeel": {
+        "name": "Mouthfeel"
+      },
+      "execute": {
+        "name": "Execution Status"
+      },
+      "dc_running_status": {
+        "name": "Dryer Running Status",
+        "state": {
+          "standby": "Standby",
+          "start": "Start",
+          "pause": "Pause",
+          "end": "End",
+          "fault": "Fault",
+          "delay_choosing": "Delay Choosing",
+          "delay": "Delay",
+          "delay_pause": "Delay Pause",
+          "end_prevent_wrinkle": "End (Anti-wrinkle)"
+        }
+      },
+      "dc_remain_time": {
+        "name": "Dryer Remain Time"
+      },
+      "dc_program": {
+        "name": "Dryer Program"
+      },
+      "dc_dry_status": {
+        "name": "Dryer Stage"
+      },
+      "db_stage": {
+        "name": "Wash Stage",
+        "state": {
+          "idle": "Idle",
+          "weighing": "Weighing",
+          "pre_wash": "Pre-wash",
+          "washing": "Washing",
+          "rinsing": "Rinsing",
+          "dehydrating": "Spinning",
+          "high_speed_dehydrating": "High-speed Spinning",
+          "drying": "Drying"
+        }
+      },
+      "alarm_status_identifier": {
+        "name": "Alarm Status"
+      },
+      "db_wash_progress": {
+        "name": "Wash Stage",
+        "state": {
+          "0": "Finished",
+          "1": "Spin",
+          "2": "Rinse",
+          "4": "Wash",
+          "8": "Standby",
+          "32": "Standby"
+        }
       }
     },
     "light": {
       "light": {
         "name": "Light"
+      },
+      "main_light": {
+        "name": "Ceiling Light"
+      },
+      "night_light": {
+        "name": "Night Light"
+      },
+      "common_light": {
+        "name": "Ceiling Light"
       }
     },
     "lock": {
@@ -3173,6 +3540,42 @@
       },
       "smell_time": {
         "name": "Deodorize Time"
+      },
+      "bath_temperature": {
+        "name": "Bath Temperature"
+      },
+      "heating_temperature": {
+        "name": "Heating Temperature"
+      },
+      "main_light_brightness": {
+        "name": "Main Light Brightness"
+      },
+      "custom_height": {
+        "name": "Drying Height"
+      },
+      "timing_light_off": {
+        "name": "Light-off Delay"
+      },
+      "voice_set": {
+        "name": "Voice Volume"
+      },
+      "timing_regeneration_hour": {
+        "name": "Scheduled regeneration (hour)"
+      },
+      "timing_regeneration_min": {
+        "name": "Scheduled regeneration (minute)"
+      },
+      "dry_time_setting": {
+        "name": "Dry Time"
+      },
+      "quick_prepare_food_angle": {
+        "name": "Prepare Food Angle"
+      },
+      "appointment_finish_in": {
+        "name": "Reserve: Finish In"
+      },
+      "appointment_delay": {
+        "name": "Appointment Delay"
       }
     },
     "fan": {
@@ -3262,6 +3665,9 @@
       },
       "auto_power_off": {
         "name": "Auto Power Off"
+      },
+      "auto_release_switch": {
+        "name": "Auto Release Switch"
       },
       "power_on_timer": {
         "name": "Power On Timer"
@@ -3617,8 +4023,35 @@
       "db_nightly_wash": {
         "name": "DB Nightly Wash"
       },
+      "da_power": {
+        "name": "Small tub power"
+      },
+      "da_control_status": {
+        "name": "Small tub start/pause"
+      },
+      "da_program": {
+        "name": "Small tub program"
+      },
+      "da_running_status": {
+        "name": "Small tub running status"
+      },
+      "da_remain_time": {
+        "name": "Small tub remaining time"
+      },
       "db_power": {
-        "name": "DB Power"
+        "name": "Main wash power"
+      },
+      "db_control_status": {
+        "name": "Main wash start/pause"
+      },
+      "db_program": {
+        "name": "Main wash program"
+      },
+      "dc_power": {
+        "name": "Dryer power"
+      },
+      "dc_control_status": {
+        "name": "Dryer start/pause"
       },
       "db_softener_needed": {
         "name": "DB Softener Needed"
@@ -4417,6 +4850,93 @@
       },
       "flash_dry": {
         "name": "Flash Dry"
+      },
+      "anion_enable": {
+        "name": "Anion"
+      },
+      "smelly_enable": {
+        "name": "Odor Detection"
+      },
+      "set_light_off": {
+        "name": "Light-off Delay Switch"
+      },
+      "mic_switch": {
+        "name": "Microphone"
+      },
+      "horn_switch": {
+        "name": "Prompt Tone"
+      },
+      "wakeup_free_switch": {
+        "name": "Wake-word Free"
+      },
+      "continuous_dialogue_switch": {
+        "name": "Continuous Dialogue"
+      },
+      "remote_control_broadcast_switch": {
+        "name": "Remote Broadcast"
+      },
+      "lift_up_switch": {
+        "name": "Lift-up to Rise"
+      },
+      "wifi_light_switch": {
+        "name": "Network Indicator"
+      },
+      "filter_self_cleaning": {
+        "name": "Filter self-cleaning"
+      },
+      "extreme_mode": {
+        "name": "Extreme mode"
+      },
+      "auto_fill_water": {
+        "name": "Auto fill water"
+      },
+      "smart_ro_obsolete_water": {
+        "name": "Smart RO wastewater ratio"
+      },
+      "gesture": {
+        "name": "Gesture control"
+      },
+      "prepare_food": {
+        "name": "Prepare Food"
+      },
+      "quick_fry": {
+        "name": "Quick Fry"
+      },
+      "fengguan_remove_odor": {
+        "name": "Duct Odor Removal"
+      },
+      "ac_dry": {
+        "name": "Dry"
+      },
+      "auto_comfort_fresh_air": {
+        "name": "Auto Comfort Fresh Air"
+      },
+      "exhaust": {
+        "name": "Exhaust"
+      },
+      "dry_step_switch": {
+        "name": "Dry Step Switch"
+      },
+      "dryswitch": {
+        "name": "Dry Switch"
+      },
+      "voice_power": {
+        "name": "Voice"
+      },
+      "power_switch": {
+        "name": "Power"
+      },
+      "cleaning_switch": {
+        "name": "Cleaning"
+      },
+      "forced_deice_switch": {
+        "name": "Forced De-ice"
+      },
+      "uv_sterilization_switch": {
+        "name": "UV Sterilization"
+      },
+      "turbo": {
+        "name": "Turbo"
       }
     },
     "text": {

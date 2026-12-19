@@ -285,6 +285,18 @@ class MiedaDevice(threading.Thread):
             return inner
         return None
 
+    @staticmethod
+    def _coerce_calc_val(val: Any) -> Any:
+        if isinstance(val, str):
+            val_strip = val.strip()
+            try:
+                if "." in val_strip:
+                    return float(val_strip)
+                return int(val_strip)
+            except (ValueError, TypeError):
+                return val
+        return val
+
     def _apply_calculate_get(self, new_status: dict) -> None:
         for c in self._calculate_get:
             lvalue = c.get("lvalue")
@@ -293,10 +305,9 @@ class MiedaDevice(threading.Thread):
                 continue
             if not self._calculate_inputs_ready(rvalue):
                 continue
-            calculate_str1 = (
-                f"{lvalue.replace('[', 'self._attributes[').replace(']', '\"]')} = "
-                f"{rvalue.replace('[', 'self._attributes[').replace(']', '\"]')}"
-            ).replace("[", "[\"")
+            lval_str = lvalue.replace("[", 'self._attributes["').replace("]", '"]')
+            rval_str = rvalue.replace("[", 'self._coerce_calc_val(self._attributes.get("').replace("]", '"))')
+            calculate_str1 = f"{lval_str} = {rval_str}"
             try:
                 exec(calculate_str1)
             except Exception:
@@ -723,8 +734,17 @@ class MiedaDevice(threading.Thread):
         return ParseMessageResult.SUCCESS
 
     async def _send_message(self, data) -> bool:
-        """经云端透传发送。返回设备是否给出了应答（用于失败上报）。"""
-        if reply := await self._cloud.send_cloud(self._device_id, data):
+        """经云端透传发送。返回设备是否给出了应答（用于失败上报）。
+
+        云端 1306（无异步应答）时 send_cloud 返回 True：指令很可能已送达，
+        只是设备关机后来不及回帧，不当作控制失败（#254）。
+        """
+        if self._cloud is None:
+            return False
+        reply = await self._cloud.send_cloud(self._device_id, data)
+        if reply is True:
+            return True
+        if reply:
             if self._lua_runtime is not None:
                 if reply_dec := await self._lua_runtime.async_decode_status(
                     dec_string_to_bytes(reply).hex()

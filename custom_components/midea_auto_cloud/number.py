@@ -1,8 +1,11 @@
+import copy
+
 from homeassistant.components.number import NumberEntity
 from homeassistant.const import Platform
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 
 from .core.logger import MideaLogger
 from .midea_entity import MideaEntity
@@ -26,7 +29,7 @@ async def async_setup_entry(
     )
 
 
-class MideaNumberEntity(MideaEntity, NumberEntity):
+class MideaNumberEntity(MideaEntity, NumberEntity, RestoreEntity):
     """Midea number entity."""
 
     def __init__(self, coordinator, device, manufacturer, rationale, entity_key, config):
@@ -51,6 +54,24 @@ class MideaNumberEntity(MideaEntity, NumberEntity):
         self._mode = self._config.get("mode", "auto")
         if "device_class" in self._config:
             self._attr_device_class = self._config["device_class"]
+
+    async def async_added_to_hass(self) -> None:
+        """Restore local-only number values (e.g. a reservation delay)."""
+        await super().async_added_to_hass()
+        if not self._config.get("restore"):
+            return
+        last_state = await self.async_get_last_state()
+        if last_state is None or last_state.state in ("unknown", "unavailable", ""):
+            return
+        try:
+            value = float(last_state.state)
+        except (TypeError, ValueError):
+            return
+        if value.is_integer():
+            value = int(value)
+        attribute = self._config.get("attribute", self._entity_key)
+        self._device.attributes[attribute] = value
+        self.coordinator.async_set_updated_data(self.coordinator._snapshot())
 
     @property
     def native_value(self) -> float | None:
@@ -118,22 +139,27 @@ class MideaNumberEntity(MideaEntity, NumberEntity):
         # against them raises "'<' not supported between instances of 'float' and 'str'".
         value = max(self.native_min_value, min(self.native_max_value, value))
 
-        # 首先尝试使用command字段（如果存在）
-        command = self._config.get("command")
-        if command and isinstance(command, dict):
-            # 替换{value}模板
-            import copy
+        # Prefer command templates. command_if_zero is used when the value is 0
+        # (e.g. T0xDB delay: appointment must go "off" together with time 0).
+        command = None
+        if value == 0 and isinstance(self._config.get("command_if_zero"), dict):
+            command = self._config["command_if_zero"]
+        elif isinstance(self._config.get("command"), dict):
+            command = self._config["command"]
+
+        if command is not None:
             merged_command = copy.deepcopy(command)
             for key, val in merged_command.items():
                 if isinstance(val, str) and "{value}" in val:
                     merged_command[key] = val.replace("{value}", str(int(value)))
             await self.async_set_attributes(merged_command)
             return
-        
+
         # Use attribute from config if available, otherwise fall back to entity_key
         attribute = self._config.get("attribute", self._entity_key)
-        
+
         # 如果配置中指定了转换函数或映射，可以在这里处理
         # 否则直接设置属性值
         await self.async_set_attribute(attribute, str(int(value)))
+
 
