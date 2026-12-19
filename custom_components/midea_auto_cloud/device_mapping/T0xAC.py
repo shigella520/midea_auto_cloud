@@ -2662,5 +2662,9 @@ DEVICE_MAPPING = {
 # subtype is the reliable key. Based on default plus LED screen_display switch.
 _breezeless_subtype_8 = deepcopy(DEVICE_MAPPING["default"])
 _breezeless_subtype_8["entities"][Platform.SWITCH]["screen_display"] = _SCREEN_DISPLAY_SWITCH
+# Only a fallback: a subtype-8 wall AC whose cloud category resolves to
+# default_wall_air_conditioner (swing, no-wind-sense, buzzer, ptc, outdoor
+# temperature, and its own screen_display) must keep that richer mapping.
+_breezeless_subtype_8["subtype_fallback"] = True
 DEVICE_MAPPING[("subtype", 8)] = _breezeless_subtype_8
 

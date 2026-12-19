@@ -104,12 +104,17 @@ def get_device_mapping(
         subtype: int | None = None,
         category: str | None = None,
 ) -> dict:
-    """按 subtype -> sn8 -> default_category -> default 的优先级选择映射。"""
+    """按 subtype -> sn8 -> default_category -> 兜底 subtype -> default 的优先级选择映射。
+
+    标记了 ``subtype_fallback`` 的 subtype 映射只在 sn8 与品类默认映射都未命中时使用，
+    避免泛化的 subtype 规则覆盖更具体的品类映射。
+    """
     # 没有任何映射直接返回空
     if not device_mappings:
         return {}
 
     result = None
+    subtype_fallback = None
 
     # 1. 优先按 subtype 精确匹配：("subtype", "1234") 或 ("subtype", 1234)
     if subtype is not None:
@@ -121,7 +126,10 @@ def get_device_mapping(
                     and key[0] == "subtype"
                     and str(key[1]) == subtype_str
             ):
-                result = config
+                if isinstance(config, dict) and config.get("subtype_fallback"):
+                    subtype_fallback = config
+                else:
+                    result = config
                 break
 
     # 2. 如果还没匹配到，再按 sn8 规则匹配（跳过占位 sn8）
@@ -142,7 +150,11 @@ def get_device_mapping(
         if category_key in device_mappings:
             result = device_mappings[category_key]
 
-    # 4. 再尝试通用 default
+    # 4. 兜底 subtype 映射（如 #263 的 subtype 8）
+    if result is None and subtype_fallback is not None:
+        result = subtype_fallback
+
+    # 5. 再尝试通用 default
     if result is None and "default" in device_mappings:
         result = device_mappings["default"]
 
