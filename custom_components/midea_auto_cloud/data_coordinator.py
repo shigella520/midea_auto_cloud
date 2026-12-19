@@ -159,6 +159,39 @@ class MideaDataUpdateCoordinator(DataUpdateCoordinator[MideaDeviceData]):
             power_reading=power_reading,
         )
 
+    @callback
+    def async_restore_power_reading(
+        self, value: object, *, age_seconds: float,
+    ) -> bool:
+        """Seed the estimator with a pre-restart value and republish power.
+
+        Only the power reading in the current snapshot is replaced; device
+        attributes and the polling schedule are left untouched.
+        """
+        if self.power_estimator is None:
+            return False
+        if not self.power_estimator.restore_value(
+            value, age_seconds=age_seconds,
+        ):
+            _LOGGER.debug("%s: pre-restart power %s W not restored", self.name, value)
+            return False
+        _LOGGER.debug(
+            "%s: restored pre-restart power %s W (age %.0f s)",
+            self.name, value, age_seconds,
+        )
+        # The first refresh runs as a background task, so entities are often
+        # added before any data exists. The seeded estimator then publishes
+        # the restored value on the first snapshot.
+        if self.data is None:
+            return True
+        reading = self.power_estimator.resolve(
+            elapsed=time.monotonic(),
+            measured_power_w=self.data.attributes.get(POWER_ATTRIBUTE),
+        )
+        self.data = self.data._replace(power_reading=reading)
+        self.async_update_listeners()
+        return True
+
     def mute_state_update_for_a_while(self) -> None:
         """Mute subscription for a while to avoid state bouncing."""
         if self.state_update_muted:
